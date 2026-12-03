@@ -1,8 +1,8 @@
 [CmdletBinding()]
 param(
-    [string]$Version = 'v0.5.0',
-    [string]$Cs2Build = '26798866',
-    [string]$HlaeVersion = '2.193.1'
+    [string]$Version = 'v0.5.1',
+    [string]$Cs2Build = '27045800',
+    [string]$HlaeVersion = '2.193.2'
 )
 
 $ErrorActionPreference = 'Stop'

@@ -1,9 +1,9 @@
-// Exact CS2 26798866 CSource2Client::SetGlobals[11]. The original method stores
+// Exact CS2 27045800 CSource2Client::SetGlobals[11]. The original method stores
 // the Globals pointer here; HLAE's vtable detour still calls the original.
 // This code only reads that pointer. It installs no additional hook.
-constexpr std::uint32_t kPlayerSetGlobalsRva = 0x00B76760u;
-constexpr std::uint32_t kPlayerGlobalsStorageRva = 0x02223AD0u;
-constexpr std::uint32_t kPlayerDefaultGlobalsRva = 0x02223B80u;
+constexpr std::uint32_t kPlayerSetGlobalsRva = 0x00B7B240u;
+constexpr std::uint32_t kPlayerGlobalsStorageRva = 0x0222AAD0u;
+constexpr std::uint32_t kPlayerDefaultGlobalsRva = 0x0222AB80u;
 
 bool DecodePlayerRenderTime(int tick, int beforeFrame, int afterFrame, float interpolation,
     PlayerMotionClock& clock) {

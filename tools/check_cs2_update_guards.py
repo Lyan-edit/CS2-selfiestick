@@ -1,4 +1,4 @@
-"""Reject v0.4.9 addresses under the new build fingerprint without loading CS2."""
+"""Reject v0.4.9/v0.5.0 addresses under the new build fingerprint without loading CS2."""
 import argparse
 from contextlib import redirect_stdout
 import io
@@ -33,7 +33,7 @@ def main():
              "prop_demo_clock.inl", "player_motion_clock.inl")
     pristine = {name: (source / name).read_text(encoding="utf-8") for name in names}
     client = PeImage.read(args.client)
-    cases = (
+    historical_cases = (
         ("old fingerprint", "selfiestick_hlae.cpp", "kSupportedClientTimeDateStamp", 0x6AF4A59C, "tail", "client fingerprint mismatch"),
         ("old final-view RVA", "player_tail_hook.inl", "kPlayerTailPatchRva", 0xB925E0, "tail", "player tail instruction bytes changed"),
         ("old Globals setter", "player_render_clock.inl", "kPlayerSetGlobalsRva", 0xB75C50, "render", "SetGlobals slot 11 changed"),
@@ -43,6 +43,19 @@ def main():
         ("old origin getter", "selfiestick_hlae.cpp", "kEntityAbsOriginRva", 0x2199A0, "origin", "resolved absolute-origin accessor"),
         ("old dirty resolver", "selfiestick_hlae.cpp", "kSceneTransformResolveRva", 0x9CB410, "origin", "dirty-transform resolver target changed"),
     )
+    previous_release_cases = (
+        ("v0.5.0 fingerprint", "selfiestick_hlae.cpp", "kSupportedClientTimeDateStamp", 0x6AFF8722, "tail", "client fingerprint mismatch"),
+        ("v0.5.0 final-view RVA", "player_tail_hook.inl", "kPlayerTailPatchRva", 0xB930F0, "tail", "player tail instruction bytes changed"),
+        ("v0.5.0 Globals setter", "player_render_clock.inl", "kPlayerSetGlobalsRva", 0xB76760, "render", "SetGlobals slot 11 changed"),
+        ("v0.5.0 Globals storage", "player_render_clock.inl", "kPlayerGlobalsStorageRva", 0x2223AD0, "render", "Globals load/store"),
+        ("v0.5.0 Globals default", "player_render_clock.inl", "kPlayerDefaultGlobalsRva", 0x2223B80, "render", "default Globals pointer changed"),
+        ("v0.5.0 engine fingerprint", "prop_demo_clock.inl", "kDemoEngineTimestamp", 0x6AFF86F1, "demo", "engine2 fingerprint"),
+        ("v0.5.0 Demo getter", "prop_demo_clock.inl", "kDemoGetFileRva", 0x743F0, "demo", "kDemoGetFileRva: vtable slot 69"),
+        ("v0.5.0 lifecycle vtable", "selfiestick_hlae.cpp", "kPropLifecycleVtableRva", 0x1C290A0, "lifecycle", "entity lifecycle primary vtable mismatch"),
+        ("v0.5.0 origin getter", "selfiestick_hlae.cpp", "kEntityAbsOriginRva", 0x219050, "origin", "resolved absolute-origin accessor"),
+        ("v0.5.0 dirty resolver", "selfiestick_hlae.cpp", "kSceneTransformResolveRva", 0x9CBEB0, "origin", "dirty-transform resolver target changed"),
+    )
+    cases = historical_cases + previous_release_cases
     # Keep fixtures inside the workspace, including in restricted Windows hosts
     # whose process TEMP directory cannot store generated C++ source files.
     temporary_parent = source.parents[1] / "dist"
@@ -77,7 +90,7 @@ def main():
             if expected not in error:
                 raise ValueError(f"{label} was not rejected for the expected reason: {error!r}")
             print(f"rejected: {label} ({constant}=0x{old:X})")
-    print(f"Update guards passed: {len(cases)} invalid v0.4.9 fixtures rejected")
+    print(f"Update guards passed: {len(cases)} invalid v0.4.9/v0.5.0 fixtures rejected")
 
 
 if __name__ == "__main__":
