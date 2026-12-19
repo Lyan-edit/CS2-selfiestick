@@ -1,4 +1,4 @@
-"""Reject v0.4.9/v0.5.0 addresses under the new build fingerprint without loading CS2."""
+"""Reject stale fingerprints and camera addresses without loading CS2."""
 import argparse
 from contextlib import redirect_stdout
 import io
@@ -55,7 +55,20 @@ def main():
         ("v0.5.0 origin getter", "selfiestick_hlae.cpp", "kEntityAbsOriginRva", 0x219050, "origin", "resolved absolute-origin accessor"),
         ("v0.5.0 dirty resolver", "selfiestick_hlae.cpp", "kSceneTransformResolveRva", 0x9CBEB0, "origin", "dirty-transform resolver target changed"),
     )
-    cases = historical_cases + previous_release_cases
+    # Only test addresses that actually moved. Both Globals data locations,
+    # the lifecycle table and the resolved-origin paths still match v0.5.1.
+    latest_cases = (
+        ("v0.5.1 client timestamp", "selfiestick_hlae.cpp", "kSupportedClientTimeDateStamp", 0x6B04B843, "tail", "client fingerprint mismatch"),
+        ("v0.5.1 client checksum", "selfiestick_hlae.cpp", "kSupportedClientChecksum", 0x0256AA7C, "render", "client fingerprint mismatch"),
+        ("v0.5.1 final-view RVA", "player_tail_hook.inl", "kPlayerTailPatchRva", 0xB97BD0, "tail", "player tail instruction bytes changed"),
+        ("v0.5.1 Globals setter", "player_render_clock.inl", "kPlayerSetGlobalsRva", 0xB7B240, "render", "SetGlobals slot 11 changed"),
+        ("v0.5.1 engine timestamp", "prop_demo_clock.inl", "kDemoEngineTimestamp", 0x6B04A8DD, "demo", "engine2 fingerprint"),
+        ("v0.5.1 engine checksum", "prop_demo_clock.inl", "kDemoEngineChecksum", 0x0071DB8C, "demo", "engine2 fingerprint"),
+        ("v0.5.1 Demo getter", "prop_demo_clock.inl", "kDemoGetFileRva", 0x743B0, "demo", "kDemoGetFileRva: vtable slot 69"),
+        ("CS2 27215354 client timestamp", "selfiestick_hlae.cpp", "kSupportedClientTimeDateStamp", 0x6B171503, "tail", "client fingerprint mismatch"),
+        ("CS2 27215354 engine timestamp", "prop_demo_clock.inl", "kDemoEngineTimestamp", 0x6B171509, "demo", "engine2 fingerprint"),
+    )
+    cases = historical_cases + previous_release_cases + latest_cases
     # Keep fixtures inside the workspace, including in restricted Windows hosts
     # whose process TEMP directory cannot store generated C++ source files.
     temporary_parent = source.parents[1] / "dist"
@@ -90,7 +103,7 @@ def main():
             if expected not in error:
                 raise ValueError(f"{label} was not rejected for the expected reason: {error!r}")
             print(f"rejected: {label} ({constant}=0x{old:X})")
-    print(f"Update guards passed: {len(cases)} invalid v0.4.9/v0.5.0 fixtures rejected")
+    print(f"Update guards passed: {len(cases)} stale fingerprint/address fixtures rejected")
 
 
 if __name__ == "__main__":

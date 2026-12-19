@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import struct
 import sys
@@ -331,10 +332,38 @@ def check_call(image: PeImage, match_offset: int, call_offset: int, label: str, 
         failures.append(f"{label}: {error}")
 
 
+def check_hlae_markers(path: Path, patterns: dict[str, tuple[int | None, ...]], failures: list[str]) -> None:
+    """Check the shared HLAE 2.193.2 markers on disk. No game or hook code is executed."""
+    try:
+        data = PeImage.read(path).data
+        pe = struct.unpack_from("<I", data, 0x3C)[0]
+        if struct.unpack_from("<H", data, pe + 4)[0] != 0x8664:
+            raise ValueError("expected the x64 build of AfxHookSource2.dll")
+    except (OSError, ValueError, struct.error) as error:
+        failures.append(f"HLAE {path}: {error}")
+        return
+
+    print(f"HLAE {path.name} SHA256={hashlib.sha256(data).hexdigest()}")
+    for marker in (b"mirv_loadlibrary", b"Source2Client002", b"Source2EngineToClient001"):
+        if marker + b"\0" not in data:
+            failures.append(f"HLAE {path.name}: missing {marker.decode('ascii')}")
+
+    # These six patterns are present as text in AfxHookSource2. The qualified
+    # schema lookup is specific to Selfiestick and is checked against CS2 only.
+    lower = data.lower()
+    for name in ("kPatternEntityList", "kPatternGetEntityFromIndex", "kPatternGetSplitScreenPlayer",
+                 "kPatternAttachmentAccess", "kPatternSetupViewPatch", "kPatternSchemaSystem"):
+        expected = " ".join("??" if b is None else f"{b:02x}" for b in patterns[name])
+        if expected.encode("ascii") + b"\0" not in lower:
+            failures.append(f"HLAE {path.name}: shared signature differs for {name}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--client", required=True, type=Path, help="Path to game/csgo/bin/win64/client.dll")
     parser.add_argument("--schema", required=True, type=Path, help="Path to game/bin/win64/schemasystem.dll")
+    parser.add_argument("--hlae", action="append", type=Path, default=[],
+                        help="Optional x64/AfxHookSource2.dll to cross-check against HLAE 2.193.2 markers. Repeatable.")
     parser.add_argument(
         "--source",
         type=Path,
@@ -401,6 +430,9 @@ def main() -> int:
         if client.data[setup_offset + 16 : setup_offset + 21] != b"\x0F\x57\xFF\x84\xC0":
             failures.append("SetUpView 16-byte patch boundary no longer ends before xorps/test")
 
+        if args.hlae and patterns["kPatternSetupViewHlaePatch"][16:] != patterns["kPatternSetupViewPatch"][16:]:
+            failures.append("HLAE and native SetUpView patterns disagree after the 16-byte boundary")
+
         context_start = max(0, setup_view[0] - 0x100)
         setup_context = client.data[context_start : setup_view[0]]
         rbx_origin_access = b"\x48\x8D\x93\xA0\x04\x00\x00"
@@ -408,6 +440,8 @@ def main() -> int:
         if rbx_origin_access not in setup_context or rbx_angles_access not in setup_context:
             failures.append("SetUpView context no longer proves CViewSetup origin/angles at [RBX+0x4A0/0x4B8]")
 
+    for hook in args.hlae:
+        check_hlae_markers(hook, patterns, failures)
     check_static_schema(client, args.source.with_name("schema_probe.cpp"), failures)
     check_player_eye_virtual(client, source, failures)
     check_prop_lifecycle_virtuals(client, source, failures)

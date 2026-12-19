@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-    [string]$Version = 'v0.5.1',
-    [string]$Cs2Build = '27045800',
+    [string]$Version = 'v0.5.2',
+    [string]$Cs2Build = '27459479',
     [string]$HlaeVersion = '2.193.2'
 )
 

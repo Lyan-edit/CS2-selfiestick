@@ -24,7 +24,7 @@
   <br />
   ![Windows x64](https://img.shields.io/badge/Windows-x64-35C5F0?style=flat-square&labelColor=111827&logo=windows11&logoColor=white)
   ![HLAE](https://img.shields.io/badge/HLAE-2.193.2-35C5F0?style=flat-square&labelColor=111827)
-  ![CS2 build](https://img.shields.io/badge/CS2_build-27045800-F2A65A?style=flat-square&labelColor=111827)
+  ![CS2 build](https://img.shields.io/badge/CS2_build-27459479-F2A65A?style=flat-square&labelColor=111827)
   ![ReShade safe](https://img.shields.io/badge/ReShade-safe-35C5F0?style=flat-square&labelColor=111827)
 </div>
 
@@ -38,7 +38,7 @@
 - [Controls](#️-controls)
 - [Compatibility and safety](#-compatibility-and-safety)
 - [Troubleshooting](#-troubleshooting)
-- [Build from source](#️-build-from-source)
+- [Build from source](#build-from-source)
 - [Repository layout](#️-repository-layout)
 
 </details>
@@ -77,14 +77,14 @@ The current release also validates exact entity handles, fails closed on unknown
 ## 📦 Download
 
 > [!IMPORTANT]
-> Current stable release: **[v0.5.1](https://github.com/Lyan-edit/CS2-selfiestick/releases/tag/v0.5.1)** for **CS2 build `27045800`** and **HLAE `2.193.2` / AfxHookSource2 `0.42.2`**.
+> **[v0.5.2](https://github.com/Lyan-edit/CS2-selfiestick/releases/tag/v0.5.2)** targets **CS2 1.42.0.2 / build `27459479`** and **HLAE `2.193.2` / AfxHookSource2 `0.42.2`**.
 
 Get the bilingual Windows package from **[GitHub Releases](https://github.com/Lyan-edit/CS2-selfiestick/releases/latest)**. It includes both DLLs, manuals, the default configuration, and the hotkey reference.
 
 | Asset | Use it for |
 | :-- | :-- |
-| `Lyan_selfiestick-v0.5.1-EN.dll` | English interface |
-| `Lyan_selfiestick-v0.5.1-zh-CN.dll` | 中文界面 |
+| `Lyan_selfiestick-v0.5.2-EN.dll` | English interface |
+| `Lyan_selfiestick-v0.5.2-zh-CN.dll` | 中文界面 |
 | `...windows-x64.zip` | Recommended complete bilingual package |
 | `...source.zip` | Reproducible source package and validation tools |
 | `SHA256SUMS.txt` | Release integrity verification |
@@ -167,7 +167,7 @@ The panel hotkey is configurable and saved to `selfiestick.ini` next to the load
 
 | Component | Supported target |
 | :-- | :-- |
-| Counter-Strike 2 | Steam app `730`, buildid `27045800` |
+| Counter-Strike 2 | Steam app `730`, build `27459479` / ClientVersion `2000955` |
 | HLAE | `2.193.2`, AfxHookSource2 `0.42.2` |
 | Platform | Windows x64 |
 | Workflow | HLAE demo playback and cinematic capture |
@@ -184,14 +184,14 @@ CS2 and HLAE update frequently. If schema, entity layout, or `SetUpView` changes
 <details>
 <summary><b><code>mirv_loadlibrary failed</code></b></summary>
 
-Fully restart HLAE/CS2 and verify the absolute DLL path. The v0.5.1 release DLLs do not depend on `MSVCP140.dll`, `VCRUNTIME140.dll`, UCRT `api-ms-win-crt-*` DLLs, `D3DCOMPILER_*.dll`, `D3D11.dll`, or `DXGI.dll`.
+Fully restart HLAE/CS2 and verify the absolute DLL path. The v0.5.2 release DLLs do not depend on `MSVCP140.dll`, `VCRUNTIME140.dll`, UCRT `api-ms-win-crt-*` DLLs, `D3DCOMPILER_*.dll`, `D3D11.dll`, or `DXGI.dll`.
 
 </details>
 
 <details>
 <summary><b><code>SetUpView hook blocked by compatibility gate</code></b></summary>
 
-The DLL loaded successfully, but the current game/runtime fingerprint was rejected. Use CS2 build `27045800` with HLAE `2.193.2`, or rebuild only after validating the newer binaries.
+The DLL loaded successfully, but the current game/runtime fingerprint was rejected. Use CS2 build `27459479` with HLAE `2.193.2`, or rebuild only after validating the newer binaries.
 
 </details>
 
@@ -214,15 +214,15 @@ Existing INI values override new defaults.
 
 Expand **Runtime** and select **EXPORT MOTION DIAGNOSTICS**. The bounded buffers are written beside the DLL: `selfiestick_player_motion.csv` in Player mode (8,192 samples, 46 columns, including render Demo time, native camera input, stance and thread ID), or `selfiestick_prop_motion.csv` in Prop mode (1,024 samples). Export runs on a worker; contested player diagnostic locks drop samples rather than block the camera. For a debug trace, set `TraceEnabled=1`, restart HLAE/CS2, and reproduce the problem; output is written to `selfiestick_trace.log`.
 
-The expected v0.5.1 trace marker is:
+Check the log for the v0.5.2 trace marker.
 
 ```text
-schema-probe-v44-prop-origin-cs2-27045800
+schema-probe-v46-prop-origin-cs2-27459479
 ```
 
 </details>
 
-### v0.5.1 engineering notes
+### v0.5.2 engineering notes
 
 <details>
 <summary>Show implementation and validation details</summary>
@@ -238,11 +238,13 @@ schema-probe-v44-prop-origin-cs2-27045800
 - The production panel renders complete off-screen CPU/GDI frames and never creates a graphics device or Present hook.
 - Compatibility resolution uses the exact supported PE fingerprint and fails closed on unknown builds.
 
-The prop resolved-origin shake fix and body-fix2 clearance were confirmed in earlier live user tests. v0.5.1 updates exact fingerprints and relocated entry points for CS2 1.42.0.1 while preserving v0.4.9 camera behavior and stability fixes. All 32 consumed schema fields remain unchanged; old addresses are still rejected under the new fingerprint. Native regressions and background benchmarks pass. Remaining actor jitter has not been confirmed resolved in a new 1200 FPS capture; no new live-demo, ReShade-coexistence or real FPS test was performed. See the [stable baseline](./docs/2026-11-08-confirmed-stable-fix5.md), [stability audit](./docs/2026-11-16-stability-audit.md), and [release validation](./docs/2026-11-21-v0.5.1-release-validation.md).
+v0.5.2 updates the client and engine fingerprints, final player view, render clock and demo-file lookup for CS2 1.42.0.2. The v0.5.0 UI, player stabilization and prop follow logic are unchanged. We verified the Windows depot files and the shared HLAE 2.193.2 markers offline. Both language builds passed native regressions. Live Demo playback, ReShade coexistence and 1200 FPS recording remain untested on this build. See the [stable baseline](./docs/2026-11-08-confirmed-stable-fix5.md), [stability audit](./docs/2026-11-16-stability-audit.md), and [release validation](./docs/2026-12-19-v0.5.2-release-validation.md).
 
 </details>
 
 <div align="right"><a href="#readme-top">Back to top ↑</a></div>
+
+<a id="build-from-source"></a>
 
 ## 🛠️ Build from source
 
@@ -261,13 +263,18 @@ Outputs are written under `native_dll/bin/native-<Target>-<Language>/`. The UI p
 <summary><b>Binary compatibility and dependency checks</b></summary>
 
 ```powershell
-py -3 tools\check_cs2_binary_compatibility.py --client "<CS2>\game\csgo\bin\win64\client.dll" --schema "<CS2>\game\bin\win64\schemasystem.dll"
+py -3 tools\check_cs2_binary_compatibility.py --client "<CS2>\game\csgo\bin\win64\client.dll" --schema "<CS2>\game\bin\win64\schemasystem.dll" --hlae "<HLAE>\x64\AfxHookSource2.dll"
+py -3 tools\check_player_final_view.py --client "<CS2>\game\csgo\bin\win64\client.dll"
+py -3 tools\check_player_render_clock.py --client "<CS2>\game\csgo\bin\win64\client.dll"
+py -3 tools\check_prop_demo_clock.py --engine "<CS2>\game\bin\win64\engine2.dll"
+py -3 tools\check_cs2_update_guards.py --client "<CS2>\game\csgo\bin\win64\client.dll" --engine "<CS2>\game\bin\win64\engine2.dll"
+py -3 tools\check_fix5_preservation.py
 
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_dll_dependencies.ps1 -DllPath "release\en-US\Lyan's selfiestick.dll"
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_dll_dependencies.ps1 -DllPath "release\zh-CN\Lyan_CS2自拍杆.dll"
+pwsh -NoProfile -ExecutionPolicy Bypass -File tools\check_dll_dependencies.ps1 -DllPath "release\en-US\Lyan's selfiestick.dll"
+pwsh -NoProfile -ExecutionPolicy Bypass -File tools\check_dll_dependencies.ps1 -DllPath "release\zh-CN\Lyan_CS2自拍杆.dll"
 ```
 
-The compatibility checker validates the PE fingerprint, signatures, attachment call targets, the `SetUpView` instruction boundary and context, and build-gated schema fields. The dependency check rejects runtime and graphics-hook imports that should not be present in release DLLs.
+The compatibility checker validates the PE fingerprint, signatures, attachment call targets, the `SetUpView` instruction boundary and context, and build-gated schema fields. The optional `--hlae` argument checks the x64 DLL for the loader command, the client and engine interfaces, and six shared signatures. Repeat it to compare multiple copies. The dependency check rejects runtime and graphics-hook imports that should not be present in release DLLs.
 
 </details>
 
@@ -275,8 +282,8 @@ The compatibility checker validates the PE fingerprint, signatures, attachment c
 <summary><b>Release packaging</b></summary>
 
 ```powershell
-pwsh -NoLogo -NoProfile -ExecutionPolicy Bypass -File tools\New-SelfiestickRelease.ps1 -Version v0.5.1 -Cs2Build 27045800 -HlaeVersion 2.193.2
-pwsh -NoLogo -NoProfile -ExecutionPolicy Bypass -File tools\Publish-GitHubRelease.ps1 -Version v0.5.1
+pwsh -NoLogo -NoProfile -ExecutionPolicy Bypass -File tools\New-SelfiestickRelease.ps1 -Version v0.5.2 -Cs2Build 27459479 -HlaeVersion 2.193.2
+pwsh -NoLogo -NoProfile -ExecutionPolicy Bypass -File tools\Publish-GitHubRelease.ps1 -Version v0.5.2
 ```
 
 The publisher creates a draft release, uploads the bilingual DLLs, Windows bundle, source bundle, and checksum file, then verifies remote sizes and SHA-256 hashes before publication. Authentication comes from Git Credential Manager and is never printed.

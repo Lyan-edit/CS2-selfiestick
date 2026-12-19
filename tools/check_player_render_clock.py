@@ -41,7 +41,7 @@ def check(client, source):
     target = struct.unpack_from("<Q", p.data, next(iter(tables)) + 11 * 8)[0] - base
     if target != setter or not p.is_executable_rva(setter): raise ValueError("SetGlobals slot 11 changed")
     body = p.data[raw(setter):raw(setter) + 49]
-    expected = bytes.fromhex("48 8b 0d 89 f8 6a 01 4c 8d 05 32 f9 6a 01 48 85 d2 48 8d 05 88 fa f2 ff 49 0f 44 d0 48 89 15 6d f8 6a 01 48 89 42 28 33 c0 49 3b c8 48 0f 45 c1 c3")
+    expected = bytes.fromhex("48 8b 0d 59 f8 6a 01 4c 8d 05 02 f9 6a 01 48 85 d2 48 8d 05 58 fa f2 ff 49 0f 44 d0 48 89 15 3d f8 6a 01 48 89 42 28 33 c0 49 3b c8 48 0f 45 c1 c3")
     if body != expected: raise ValueError("SetGlobals native body changed")
     if setter + 7 + struct.unpack_from("<i", body, 3)[0] != storage or setter + 35 + struct.unpack_from("<i", body, 31)[0] != storage:
         raise ValueError("Globals load/store do not identify the same storage")
